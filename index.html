@@ -3,197 +3,621 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>บันทึกเบาหวาน</title>
+    <title>แอปจัดการโรคเบาหวาน</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
     <style>
-        body {
-            font-family: Arial, sans-serif;
-            background-color: #f4f4f9;
-            margin: 0;
-            padding: 20px;
-            display: flex;
-            justify-content: center;
-            align-items: flex-start;
-            min-height: 100vh;
-        }
-        .container {
-            background-color: #fff;
-            padding: 25px;
-            border-radius: 8px;
-            box-shadow: 0 4px 8px rgba(0,0,0,0.1);
-            width: 100%;
-            max-width: 600px;
-        }
-        h1, h2 {
-            text-align: center;
-            color: #333;
-        }
-        form {
-            display: flex;
-            flex-direction: column;
-            gap: 15px;
-            margin-bottom: 25px;
-        }
-        label {
-            font-weight: bold;
-            color: #555;
-        }
-        input[type="number"] {
-            padding: 10px;
-            border: 1px solid #ccc;
-            border-radius: 4px;
-            width: 100%;
-            box-sizing: border-box;
-        }
-        button {
-            background-color: #4CAF50;
-            color: white;
-            padding: 12px 20px;
-            border: none;
-            border-radius: 4px;
-            cursor: pointer;
-            font-size: 16px;
-            transition: background-color 0.3s;
-        }
-        button:hover {
-            background-color: #45a049;
-        }
-        #statusMessage {
-            text-align: center;
-            padding: 10px;
-            border-radius: 4px;
-            margin-top: 10px;
-        }
-        #chartContainer {
-            margin-top: 20px;
-        }
+        @import url('https://fonts.googleapis.com/css2?family=Sarabun:wght@300;400;500;600;700&display=swap');
+        body { font-family: 'Sarabun', sans-serif; }
     </style>
 </head>
-<body>
-    <div class="container">
-        <h1>บันทึกระดับน้ำตาลในเลือด</h1>
-        <form id="recordForm">
-            <label for="bloodSugar">ระดับน้ำตาล (mg/dL):</label>
-            <input type="number" id="bloodSugar" name="bloodSugar" required>
-            <button type="submit">บันทึก</button>
-        </form>
-
-        <div id="statusMessage"></div>
-        
-        <div id="chartContainer">
-            <h2>กราฟระดับน้ำตาลรายสัปดาห์</h2>
-            <canvas id="sugarChart"></canvas>
+<body class="bg-gradient-to-br from-blue-50 to-indigo-100 min-h-screen">
+    <div class="container mx-auto px-4 py-6 max-w-4xl">
+        <!-- Header -->
+        <div class="bg-white rounded-2xl shadow-lg p-6 mb-6">
+            <div class="flex items-center justify-between">
+                <div>
+                    <h1 class="text-3xl font-bold text-gray-800">🩺 แอปจัดการโรคเบาหวาน</h1>
+                    <p class="text-gray-600 mt-2">ติดตามระดับน้ำตาลในเลือดของคุณ</p>
+                </div>
+                <div class="text-right">
+                    <div class="text-sm text-gray-500">วันนี้</div>
+                    <div class="text-lg font-semibold text-blue-600" id="currentDate"></div>
+                </div>
+            </div>
         </div>
 
-        <div class="advice-section">
-            <h2>คำแนะนำสำหรับผู้ป่วยโรคเบาหวาน</h2>
-            <ul>
-                <li><strong>ควบคุมอาหาร:</strong> ลดอาหารที่มีน้ำตาลสูงและคาร์โบไฮเดรตแปรรูป เน้นผัก, โปรตีนไม่ติดมัน และธัญพืชเต็มเมล็ด</li>
-                <li><strong>ออกกำลังกายสม่ำเสมอ:</strong> อย่างน้อย 30 นาทีต่อวัน, 5 วันต่อสัปดาห์ ช่วยให้ร่างกายใช้อินซูลินได้ดีขึ้น</li>
-                <li><strong>ตรวจวัดระดับน้ำตาล:</strong> ตรวจวัดอย่างสม่ำเสมอเพื่อเฝ้าระวังและปรับการดูแลตนเองให้เหมาะสม</li>
-                <li><strong>ทานยาตามแพทย์สั่ง:</strong> ปฏิบัติตามคำแนะนำของแพทย์อย่างเคร่งครัด</li>
-                <li><strong>พักผ่อนให้เพียงพอ:</strong> การพักผ่อนไม่เพียงพอส่งผลต่อระดับน้ำตาลในเลือดได้</li>
-            </ul>
+        <!-- Navigation Tabs -->
+        <div class="bg-white rounded-2xl shadow-lg mb-6">
+            <div class="flex border-b">
+                <button class="tab-btn flex-1 py-4 px-6 text-center font-medium rounded-tl-2xl bg-blue-500 text-white" data-tab="record">
+                    📝 บันทึกข้อมูล
+                </button>
+                <button class="tab-btn flex-1 py-4 px-6 text-center font-medium text-gray-600 hover:bg-gray-50" data-tab="history">
+                    📊 ประวัติการบันทึก
+                </button>
+                <button class="tab-btn flex-1 py-4 px-6 text-center font-medium text-gray-600 hover:bg-gray-50" data-tab="chart">
+                    📈 กราฟรายสัปดาห์
+                </button>
+                <button class="tab-btn flex-1 py-4 px-6 text-center font-medium rounded-tr-2xl text-gray-600 hover:bg-gray-50" data-tab="tips">
+                    💡 คำแนะนำ
+                </button>
+            </div>
+
+            <!-- Record Tab -->
+            <div id="record" class="tab-content p-6">
+                <h2 class="text-2xl font-bold text-gray-800 mb-6">บันทึกระดับน้ำตาลในเลือด</h2>
+                
+                <div class="grid md:grid-cols-2 gap-6">
+                    <div class="space-y-4">
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-2">วันที่และเวลา</label>
+                            <input type="datetime-local" id="datetime" class="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent">
+                        </div>
+                        
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-2">ระดับน้ำตาล (mg/dL)</label>
+                            <input type="number" id="bloodSugar" placeholder="เช่น 120" class="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent">
+                        </div>
+                        
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-2">ช่วงเวลา</label>
+                            <select id="timeType" class="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent">
+                                <option value="ก่อนอาหาร">ก่อนอาหาร</option>
+                                <option value="หลังอาหาร">หลังอาหาร (2 ชั่วโมง)</option>
+                                <option value="ตอนเช้า">ตอนเช้าท้องว่าง</option>
+                                <option value="ก่อนนอน">ก่อนนอน</option>
+                            </select>
+                        </div>
+                        
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-2">หมายเหตุ (ไม่บังคับ)</label>
+                            <textarea id="notes" placeholder="เช่น รู้สึกเหนื่อย, กินขนมหวาน" class="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent h-20"></textarea>
+                        </div>
+                    </div>
+                    
+                    <div class="bg-gradient-to-br from-blue-50 to-indigo-50 rounded-xl p-6">
+                        <h3 class="text-lg font-semibold text-gray-800 mb-4">🎯 เป้าหมายระดับน้ำตาล</h3>
+                        <div class="space-y-3 text-sm">
+                            <div class="flex justify-between">
+                                <span>ตอนเช้าท้องว่าง:</span>
+                                <span class="font-medium text-green-600">80-130 mg/dL</span>
+                            </div>
+                            <div class="flex justify-between">
+                                <span>หลังอาหาร 2 ชม:</span>
+                                <span class="font-medium text-green-600">< 180 mg/dL</span>
+                            </div>
+                            <div class="flex justify-between">
+                                <span>ก่อนนอน:</span>
+                                <span class="font-medium text-green-600">100-140 mg/dL</span>
+                            </div>
+                        </div>
+                        
+                        <div id="sugarStatus" class="mt-4 p-3 rounded-lg text-center font-medium hidden">
+                            <!-- Status will be shown here -->
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="mt-6 flex gap-4">
+                    <button id="saveRecord" class="bg-blue-500 hover:bg-blue-600 text-white px-8 py-3 rounded-lg font-medium transition-colors flex items-center gap-2">
+                        💾 บันทึกข้อมูล
+                    </button>
+                    <button id="syncToSheets" class="bg-green-500 hover:bg-green-600 text-white px-8 py-3 rounded-lg font-medium transition-colors flex items-center gap-2">
+                        📊 ส่งไป Google Sheets
+                    </button>
+                </div>
+                
+                <div id="saveStatus" class="mt-4 p-3 rounded-lg text-center font-medium hidden"></div>
+            </div>
+
+            <!-- History Tab -->
+            <div id="history" class="tab-content p-6 hidden">
+                <h2 class="text-2xl font-bold text-gray-800 mb-6">ประวัติการบันทึก</h2>
+                
+                <div class="mb-4 flex gap-4">
+                    <input type="date" id="filterDate" class="p-2 border border-gray-300 rounded-lg">
+                    <button id="filterBtn" class="bg-blue-500 hover:bg-blue-600 text-white px-4 py-2 rounded-lg">กรองตามวันที่</button>
+                    <button id="clearFilter" class="bg-gray-500 hover:bg-gray-600 text-white px-4 py-2 rounded-lg">แสดงทั้งหมด</button>
+                </div>
+                
+                <div id="historyList" class="space-y-3">
+                    <!-- History records will be displayed here -->
+                </div>
+            </div>
+
+            <!-- Chart Tab -->
+            <div id="chart" class="tab-content p-6 hidden">
+                <h2 class="text-2xl font-bold text-gray-800 mb-6">กราฟระดับน้ำตาลรายสัปดาห์</h2>
+                
+                <div class="bg-white rounded-lg p-4 mb-4">
+                    <canvas id="weeklyChart" width="400" height="200"></canvas>
+                </div>
+                
+                <div class="grid md:grid-cols-3 gap-4 mt-6">
+                    <div class="bg-green-50 p-4 rounded-lg text-center">
+                        <div class="text-2xl font-bold text-green-600" id="avgSugar">-</div>
+                        <div class="text-sm text-gray-600">ค่าเฉลี่ยสัปดาห์นี้</div>
+                    </div>
+                    <div class="bg-blue-50 p-4 rounded-lg text-center">
+                        <div class="text-2xl font-bold text-blue-600" id="recordCount">-</div>
+                        <div class="text-sm text-gray-600">จำนวนครั้งที่บันทึก</div>
+                    </div>
+                    <div class="bg-purple-50 p-4 rounded-lg text-center">
+                        <div class="text-2xl font-bold text-purple-600" id="inRangePercent">-</div>
+                        <div class="text-sm text-gray-600">% ในเป้าหมาย</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Tips Tab -->
+            <div id="tips" class="tab-content p-6 hidden">
+                <h2 class="text-2xl font-bold text-gray-800 mb-6">คำแนะนำการดูแลโรคเบาหวาน</h2>
+                
+                <div class="grid md:grid-cols-2 gap-6">
+                    <div class="bg-gradient-to-br from-green-50 to-emerald-50 rounded-xl p-6">
+                        <h3 class="text-xl font-semibold text-green-800 mb-4 flex items-center gap-2">
+                            🥗 การรับประทานอาหาร
+                        </h3>
+                        <ul class="space-y-2 text-sm text-green-700">
+                            <li>• รับประทานอาหารครบ 5 หมู่ในสัดส่วนที่เหมาะสม</li>
+                            <li>• หลีกเลี่ยงอาหารหวาน ของทอด และแป้งขาว</li>
+                            <li>• เลือกข้าวกล้อง ขนมปังโฮลวีท</li>
+                            <li>• รับประทานผักและผลไม้ที่ไม่หวานจัด</li>
+                            <li>• ดื่มน้ำเปล่าอย่างน้อย 8 แก้วต่อวัน</li>
+                        </ul>
+                    </div>
+                    
+                    <div class="bg-gradient-to-br from-blue-50 to-cyan-50 rounded-xl p-6">
+                        <h3 class="text-xl font-semibold text-blue-800 mb-4 flex items-center gap-2">
+                            🏃‍♂️ การออกกำลังกาย
+                        </h3>
+                        <ul class="space-y-2 text-sm text-blue-700">
+                            <li>• ออกกำลังกายอย่างน้อย 30 นาที วันละ 5 วัน</li>
+                            <li>• เดิน วิ่งเหยาะ ปั่นจักรยาน ว่ายน้ำ</li>
+                            <li>• ยืดเหยียดกล้ามเนื้อก่อนและหลังออกกำลังกาย</li>
+                            <li>• หลีกเลี่ยงการออกกำลังกายหนักเกินไป</li>
+                            <li>• ตรวจระดับน้ำตาลก่อนออกกำลังกาย</li>
+                        </ul>
+                    </div>
+                    
+                    <div class="bg-gradient-to-br from-purple-50 to-pink-50 rounded-xl p-6">
+                        <h3 class="text-xl font-semibold text-purple-800 mb-4 flex items-center gap-2">
+                            💊 การรับประทานยา
+                        </h3>
+                        <ul class="space-y-2 text-sm text-purple-700">
+                            <li>• รับประทานยาตามเวลาที่แพทย์กำหนด</li>
+                            <li>• ไม่หยุดยาเองโดยไม่ปรึกษาแพทย์</li>
+                            <li>• เก็บยาในที่แห้ง เย็น หลีกเลี่ยงแสงแดด</li>
+                            <li>• ตรวจสอบวันหมดอายุของยาเป็นประจำ</li>
+                            <li>• แจ้งแพทย์หากมีอาการข้างเคียง</li>
+                        </ul>
+                    </div>
+                    
+                    <div class="bg-gradient-to-br from-orange-50 to-red-50 rounded-xl p-6">
+                        <h3 class="text-xl font-semibold text-orange-800 mb-4 flex items-center gap-2">
+                            ⚠️ สัญญาณเตือนภัย
+                        </h3>
+                        <ul class="space-y-2 text-sm text-orange-700">
+                            <li>• น้ำตาลต่ำ: เหงื่อออก หิว สั่น วิงเวียน</li>
+                            <li>• น้ำตาลสูง: กระหายน้ำ ปัสสาวะบ่อย เหนื่อย</li>
+                            <li>• แผลไม่หาย การมองเห็นเบลอ</li>
+                            <li>• ชาหรือเสียวที่มือเท้า</li>
+                            <li>• พบอาการเหล่านี้ให้รีบพบแพทย์</li>
+                        </ul>
+                    </div>
+                </div>
+                
+                <div class="mt-6 bg-gradient-to-r from-indigo-50 to-blue-50 rounded-xl p-6">
+                    <h3 class="text-xl font-semibold text-indigo-800 mb-4 flex items-center gap-2">
+                        📋 การตรวจสุขภาพประจำ
+                    </h3>
+                    <div class="grid md:grid-cols-2 gap-4 text-sm text-indigo-700">
+                        <div>
+                            <strong>ทุกวัน:</strong> ตรวจระดับน้ำตาล, ดูแลเท้า
+                        </div>
+                        <div>
+                            <strong>ทุกเดือน:</strong> ชั่งน้ำหนัก, วัดความดันโลหิต
+                        </div>
+                        <div>
+                            <strong>ทุก 3 เดือน:</strong> ตรวจ HbA1c
+                        </div>
+                        <div>
+                            <strong>ทุกปี:</strong> ตรวจตา, ไต, หัวใจ
+                        </div>
+                    </div>
+                </div>
+            </div>
         </div>
     </div>
 
-    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
     <script>
-        // เปลี่ยน URL นี้ด้วย Web app URL ที่ได้จาก Google Apps Script
-        const SCRIPT_URL = https://script.google.com/u/0/home/projects/1Gbkiy1FwSMZ2echIQVfM1tJ1psYNyTIZMTpBUvE2uhC8lpp8C6AGzdu3/edit; 
+        // Initialize app
+        let records = JSON.parse(localStorage.getItem('diabetesRecords')) || [];
+        let chart = null;
 
-        // ฟังก์ชันสำหรับบันทึกข้อมูล
-        document.getElementById('recordForm').addEventListener('submit', async function(event) {
-            event.preventDefault();
+        // Set current date
+        document.getElementById('currentDate').textContent = new Date().toLocaleDateString('th-TH');
+        document.getElementById('datetime').value = new Date().toISOString().slice(0, 16);
 
-            const bloodSugar = document.getElementById('bloodSugar').value;
-            const statusMessage = document.getElementById('statusMessage');
-
-            try {
-                const response = await fetch(SCRIPT_URL, {
-                    method: 'POST',
-                    body: JSON.stringify({ bloodSugar: bloodSugar })
+        // Tab functionality
+        document.querySelectorAll('.tab-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                const tabId = btn.dataset.tab;
+                
+                // Update button styles
+                document.querySelectorAll('.tab-btn').forEach(b => {
+                    b.classList.remove('bg-blue-500', 'text-white');
+                    b.classList.add('text-gray-600', 'hover:bg-gray-50');
                 });
-
-                if (response.ok) {
-                    statusMessage.textContent = "✅ บันทึกข้อมูลสำเร็จ!";
-                    statusMessage.style.color = "green";
-                    document.getElementById('bloodSugar').value = '';
-                    fetchDataAndRenderChart();
-                } else {
-                    statusMessage.textContent = "❌ เกิดข้อผิดพลาดในการบันทึกข้อมูล";
-                    statusMessage.style.color = "red";
-                }
-            } catch (error) {
-                statusMessage.textContent = "❌ เกิดข้อผิดพลาด: " + error.message;
-                statusMessage.style.color = "red";
-            }
+                btn.classList.add('bg-blue-500', 'text-white');
+                btn.classList.remove('text-gray-600', 'hover:bg-gray-50');
+                
+                // Show/hide content
+                document.querySelectorAll('.tab-content').forEach(content => {
+                    content.classList.add('hidden');
+                });
+                document.getElementById(tabId).classList.remove('hidden');
+                
+                // Load data for specific tabs
+                if (tabId === 'history') loadHistory();
+                if (tabId === 'chart') loadChart();
+            });
         });
 
-        // ฟังก์ชันสำหรับดึงข้อมูลและแสดงกราฟ
-        async function fetchDataAndRenderChart() {
-            try {
-                // โค้ดสำหรับดึงข้อมูลจาก Google Sheets
-                const response = await fetch(SCRIPT_URL + "?action=fetchData");
-                const rawData = await response.json();
-
-                // กรองข้อมูลเฉพาะ 7 วันล่าสุด
-                const today = new Date();
-                const sevenDaysAgo = new Date();
-                sevenDaysAgo.setDate(today.getDate() - 7);
-
-                const recentData = rawData.filter(row => {
-                    const recordDate = new Date(row[0]);
-                    return recordDate >= sevenDaysAgo;
-                });
-
-                const labels = recentData.map(row => new Date(row[0]).toLocaleDateString('th-TH'));
-                const bloodSugarValues = recentData.map(row => row[1]);
-
-                const ctx = document.getElementById('sugarChart').getContext('2d');
-                if (window.myChart) {
-                    window.myChart.destroy();
+        // Blood sugar status check
+        document.getElementById('bloodSugar').addEventListener('input', function() {
+            const value = parseInt(this.value);
+            const timeType = document.getElementById('timeType').value;
+            const statusDiv = document.getElementById('sugarStatus');
+            
+            if (!value) {
+                statusDiv.classList.add('hidden');
+                return;
+            }
+            
+            let status = '';
+            let className = '';
+            
+            if (timeType === 'ตอนเช้า' || timeType === 'ก่อนอาหาร') {
+                if (value < 80) {
+                    status = '⚠️ ต่ำเกินไป';
+                    className = 'bg-red-100 text-red-700';
+                } else if (value <= 130) {
+                    status = '✅ อยู่ในเป้าหมาย';
+                    className = 'bg-green-100 text-green-700';
+                } else {
+                    status = '⚠️ สูงเกินไป';
+                    className = 'bg-orange-100 text-orange-700';
                 }
+            } else if (timeType === 'หลังอาหาร') {
+                if (value < 80) {
+                    status = '⚠️ ต่ำเกินไป';
+                    className = 'bg-red-100 text-red-700';
+                } else if (value < 180) {
+                    status = '✅ อยู่ในเป้าหมาย';
+                    className = 'bg-green-100 text-green-700';
+                } else {
+                    status = '⚠️ สูงเกินไป';
+                    className = 'bg-orange-100 text-orange-700';
+                }
+            } else if (timeType === 'ก่อนนอน') {
+                if (value < 100) {
+                    status = '⚠️ ต่ำเกินไป';
+                    className = 'bg-red-100 text-red-700';
+                } else if (value <= 140) {
+                    status = '✅ อยู่ในเป้าหมาย';
+                    className = 'bg-green-100 text-green-700';
+                } else {
+                    status = '⚠️ สูงเกินไป';
+                    className = 'bg-orange-100 text-orange-700';
+                }
+            }
+            
+            statusDiv.textContent = status;
+            statusDiv.className = `mt-4 p-3 rounded-lg text-center font-medium ${className}`;
+            statusDiv.classList.remove('hidden');
+        });
 
-                window.myChart = new Chart(ctx, {
-                    type: 'line',
-                    data: {
-                        labels: labels,
-                        datasets: [{
-                            label: 'ระดับน้ำตาลในเลือด (mg/dL)',
-                            data: bloodSugarValues,
-                            backgroundColor: 'rgba(54, 162, 235, 0.2)',
-                            borderColor: 'rgba(54, 162, 235, 1)',
-                            borderWidth: 1,
-                            fill: true,
-                            tension: 0.4
-                        }]
-                    },
-                    options: {
-                        responsive: true,
-                        scales: {
-                            y: {
-                                beginAtZero: true,
-                                title: {
-                                    display: true,
-                                    text: 'ระดับน้ำตาล (mg/dL)'
-                                }
-                            },
-                            x: {
-                                title: {
-                                    display: true,
-                                    text: 'วันที่'
-                                }
-                            }
-                        }
-                    }
-                });
-            } catch (error) {
-                console.error("Error fetching data:", error);
+        // Save record
+        document.getElementById('saveRecord').addEventListener('click', function() {
+            const datetime = document.getElementById('datetime').value;
+            const bloodSugar = document.getElementById('bloodSugar').value;
+            const timeType = document.getElementById('timeType').value;
+            const notes = document.getElementById('notes').value;
+            
+            if (!datetime || !bloodSugar) {
+                showStatus('กรุณากรอกวันที่และระดับน้ำตาล', 'error');
+                return;
+            }
+            
+            const record = {
+                id: Date.now(),
+                datetime: datetime,
+                bloodSugar: parseInt(bloodSugar),
+                timeType: timeType,
+                notes: notes,
+                timestamp: new Date().toISOString()
+            };
+            
+            records.unshift(record);
+            localStorage.setItem('diabetesRecords', JSON.stringify(records));
+            
+            // Clear form
+            document.getElementById('bloodSugar').value = '';
+            document.getElementById('notes').value = '';
+            document.getElementById('datetime').value = new Date().toISOString().slice(0, 16);
+            document.getElementById('sugarStatus').classList.add('hidden');
+            
+            showStatus('บันทึกข้อมูลเรียบร้อยแล้ว! 🎉', 'success');
+        });
+
+        // Sync to Google Sheets (Demo)
+        document.getElementById('syncToSheets').addEventListener('click', function() {
+            showStatus('🔄 กำลังส่งข้อมูลไป Google Sheets...', 'info');
+            
+            // Simulate API call
+            setTimeout(() => {
+                showStatus('📊 ส่งข้อมูลไป Google Sheets เรียบร้อยแล้ว! (Demo)', 'success');
+            }, 2000);
+        });
+
+        // Show status message
+        function showStatus(message, type) {
+            const statusDiv = document.getElementById('saveStatus');
+            const colors = {
+                success: 'bg-green-100 text-green-700',
+                error: 'bg-red-100 text-red-700',
+                info: 'bg-blue-100 text-blue-700'
+            };
+            
+            statusDiv.textContent = message;
+            statusDiv.className = `mt-4 p-3 rounded-lg text-center font-medium ${colors[type]}`;
+            statusDiv.classList.remove('hidden');
+            
+            setTimeout(() => {
+                statusDiv.classList.add('hidden');
+            }, 3000);
+        }
+
+        // Load history
+        function loadHistory() {
+            const historyList = document.getElementById('historyList');
+            const displayRecords = records.slice(0, 20); // Show last 20 records
+            
+            if (displayRecords.length === 0) {
+                historyList.innerHTML = '<div class="text-center text-gray-500 py-8">ยังไม่มีข้อมูลการบันทึก</div>';
+                return;
+            }
+            
+            historyList.innerHTML = displayRecords.map(record => {
+                const date = new Date(record.datetime);
+                const status = getBloodSugarStatus(record.bloodSugar, record.timeType);
+                
+                return `
+                    <div class="bg-white border border-gray-200 rounded-lg p-4 hover:shadow-md transition-shadow">
+                        <div class="flex justify-between items-start">
+                            <div class="flex-1">
+                                <div class="flex items-center gap-3 mb-2">
+                                    <span class="text-2xl font-bold text-blue-600">${record.bloodSugar}</span>
+                                    <span class="text-sm text-gray-500">mg/dL</span>
+                                    <span class="px-2 py-1 text-xs rounded-full ${status.className}">${status.text}</span>
+                                </div>
+                                <div class="text-sm text-gray-600">
+                                    📅 ${date.toLocaleDateString('th-TH')} ${date.toLocaleTimeString('th-TH', {hour: '2-digit', minute: '2-digit'})}
+                                </div>
+                                <div class="text-sm text-gray-600">⏰ ${record.timeType}</div>
+                                ${record.notes ? `<div class="text-sm text-gray-600 mt-1">📝 ${record.notes}</div>` : ''}
+                            </div>
+                            <button onclick="deleteRecord(${record.id})" class="text-red-500 hover:text-red-700 text-sm">🗑️</button>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        // Get blood sugar status
+        function getBloodSugarStatus(value, timeType) {
+            if (timeType === 'ตอนเช้า' || timeType === 'ก่อนอาหาร') {
+                if (value < 80) return { text: 'ต่ำ', className: 'bg-red-100 text-red-700' };
+                if (value <= 130) return { text: 'ปกติ', className: 'bg-green-100 text-green-700' };
+                return { text: 'สูง', className: 'bg-orange-100 text-orange-700' };
+            } else if (timeType === 'หลังอาหาร') {
+                if (value < 80) return { text: 'ต่ำ', className: 'bg-red-100 text-red-700' };
+                if (value < 180) return { text: 'ปกติ', className: 'bg-green-100 text-green-700' };
+                return { text: 'สูง', className: 'bg-orange-100 text-orange-700' };
+            } else {
+                if (value < 100) return { text: 'ต่ำ', className: 'bg-red-100 text-red-700' };
+                if (value <= 140) return { text: 'ปกติ', className: 'bg-green-100 text-green-700' };
+                return { text: 'สูง', className: 'bg-orange-100 text-orange-700' };
             }
         }
 
-        // เรียกใช้ฟังก์ชันเมื่อหน้าเว็บโหลดเสร็จ
-        window.onload = fetchDataAndRenderChart;
+        // Delete record
+        function deleteRecord(id) {
+            if (confirm('ต้องการลบข้อมูลนี้หรือไม่?')) {
+                records = records.filter(record => record.id !== id);
+                localStorage.setItem('diabetesRecords', JSON.stringify(records));
+                loadHistory();
+            }
+        }
+
+        // Filter functionality
+        document.getElementById('filterBtn').addEventListener('click', function() {
+            const filterDate = document.getElementById('filterDate').value;
+            if (!filterDate) return;
+            
+            const filtered = records.filter(record => {
+                const recordDate = new Date(record.datetime).toISOString().split('T')[0];
+                return recordDate === filterDate;
+            });
+            
+            displayFilteredRecords(filtered);
+        });
+
+        document.getElementById('clearFilter').addEventListener('click', function() {
+            document.getElementById('filterDate').value = '';
+            loadHistory();
+        });
+
+        function displayFilteredRecords(filteredRecords) {
+            const historyList = document.getElementById('historyList');
+            
+            if (filteredRecords.length === 0) {
+                historyList.innerHTML = '<div class="text-center text-gray-500 py-8">ไม่พบข้อมูลในวันที่เลือก</div>';
+                return;
+            }
+            
+            historyList.innerHTML = filteredRecords.map(record => {
+                const date = new Date(record.datetime);
+                const status = getBloodSugarStatus(record.bloodSugar, record.timeType);
+                
+                return `
+                    <div class="bg-white border border-gray-200 rounded-lg p-4 hover:shadow-md transition-shadow">
+                        <div class="flex justify-between items-start">
+                            <div class="flex-1">
+                                <div class="flex items-center gap-3 mb-2">
+                                    <span class="text-2xl font-bold text-blue-600">${record.bloodSugar}</span>
+                                    <span class="text-sm text-gray-500">mg/dL</span>
+                                    <span class="px-2 py-1 text-xs rounded-full ${status.className}">${status.text}</span>
+                                </div>
+                                <div class="text-sm text-gray-600">
+                                    📅 ${date.toLocaleDateString('th-TH')} ${date.toLocaleTimeString('th-TH', {hour: '2-digit', minute: '2-digit'})}
+                                </div>
+                                <div class="text-sm text-gray-600">⏰ ${record.timeType}</div>
+                                ${record.notes ? `<div class="text-sm text-gray-600 mt-1">📝 ${record.notes}</div>` : ''}
+                            </div>
+                            <button onclick="deleteRecord(${record.id})" class="text-red-500 hover:text-red-700 text-sm">🗑️</button>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        // Load chart
+        function loadChart() {
+            const ctx = document.getElementById('weeklyChart').getContext('2d');
+            
+            // Get last 7 days of data
+            const last7Days = [];
+            const today = new Date();
+            
+            for (let i = 6; i >= 0; i--) {
+                const date = new Date(today);
+                date.setDate(date.getDate() - i);
+                last7Days.push(date.toISOString().split('T')[0]);
+            }
+            
+            const chartData = last7Days.map(date => {
+                const dayRecords = records.filter(record => {
+                    const recordDate = new Date(record.datetime).toISOString().split('T')[0];
+                    return recordDate === date;
+                });
+                
+                if (dayRecords.length === 0) return null;
+                
+                const avg = dayRecords.reduce((sum, record) => sum + record.bloodSugar, 0) / dayRecords.length;
+                return Math.round(avg);
+            });
+            
+            const labels = last7Days.map(date => {
+                const d = new Date(date);
+                return d.toLocaleDateString('th-TH', { weekday: 'short', day: 'numeric' });
+            });
+            
+            if (chart) {
+                chart.destroy();
+            }
+            
+            chart = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: labels,
+                    datasets: [{
+                        label: 'ระดับน้ำตาลเฉลี่ย (mg/dL)',
+                        data: chartData,
+                        borderColor: 'rgb(59, 130, 246)',
+                        backgroundColor: 'rgba(59, 130, 246, 0.1)',
+                        borderWidth: 3,
+                        fill: true,
+                        tension: 0.4,
+                        pointBackgroundColor: 'rgb(59, 130, 246)',
+                        pointBorderColor: 'white',
+                        pointBorderWidth: 2,
+                        pointRadius: 6
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    plugins: {
+                        legend: {
+                            display: true,
+                            position: 'top'
+                        }
+                    },
+                    scales: {
+                        y: {
+                            beginAtZero: false,
+                            min: 60,
+                            max: 250,
+                            grid: {
+                                color: 'rgba(0, 0, 0, 0.1)'
+                            },
+                            ticks: {
+                                callback: function(value) {
+                                    return value + ' mg/dL';
+                                }
+                            }
+                        },
+                        x: {
+                            grid: {
+                                color: 'rgba(0, 0, 0, 0.1)'
+                            }
+                        }
+                    },
+                    elements: {
+                        point: {
+                            hoverRadius: 8
+                        }
+                    }
+                }
+            });
+            
+            // Calculate statistics
+            const weekRecords = records.filter(record => {
+                const recordDate = new Date(record.datetime);
+                const weekAgo = new Date();
+                weekAgo.setDate(weekAgo.getDate() - 7);
+                return recordDate >= weekAgo;
+            });
+            
+            if (weekRecords.length > 0) {
+                const avgSugar = Math.round(weekRecords.reduce((sum, record) => sum + record.bloodSugar, 0) / weekRecords.length);
+                const inRange = weekRecords.filter(record => {
+                    const value = record.bloodSugar;
+                    const timeType = record.timeType;
+                    
+                    if (timeType === 'ตอนเช้า' || timeType === 'ก่อนอาหาร') {
+                        return value >= 80 && value <= 130;
+                    } else if (timeType === 'หลังอาหาร') {
+                        return value >= 80 && value < 180;
+                    } else {
+                        return value >= 100 && value <= 140;
+                    }
+                }).length;
+                
+                document.getElementById('avgSugar').textContent = avgSugar + ' mg/dL';
+                document.getElementById('recordCount').textContent = weekRecords.length + ' ครั้ง';
+                document.getElementById('inRangePercent').textContent = Math.round((inRange / weekRecords.length) * 100) + '%';
+            } else {
+                document.getElementById('avgSugar').textContent = '-';
+                document.getElementById('recordCount').textContent = '0 ครั้ง';
+                document.getElementById('inRangePercent').textContent = '-';
+            }
+        }
+
+        // Load initial data
+        loadHistory();
     </script>
-</body>
+<script>(function(){function c(){var b=a.contentDocument||a.contentWindow.document;if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'97f4dd0ec5a4893d',t:'MTc1NzkwNTExOC4wMDAwMDA='};var a=document.createElement('script');a.nonce='';a.src='/cdn-cgi/challenge-platform/scripts/jsd/main.js';document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
 </html>
